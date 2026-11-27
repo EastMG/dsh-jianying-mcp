@@ -36,6 +36,9 @@ DSH agent
 
 其他组合未经验证。剪映客户端会自动更新；版本不匹配时连接器返回 `client_upgrade_required` 或 `mcp_upgrade_required`，处理方式见 `references/troubleshooting.md`。
 
+已验证范围：列出与打开工程、editor 字幕写入、editor 导出（MP4 / H.264 1920×1080 / AAC）。
+未覆盖：Hub 生成确认链、多轨批量任务、音频与字幕组件导出。
+
 ## 安装（DSH）
 
 任选一种：
