@@ -4,6 +4,23 @@
   "description": "JianYing Pro (剪映专业版) MCP bridge and agent skill for DeepSeek Harness",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EastMG/dsh-jianying-mcp.git"
+  },
+  "homepage": "https://github.com/EastMG/dsh-jianying-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/EastMG/dsh-jianying-mcp/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "mcp",
+    "jianying",
+    "capcut",
+    "video-editing",
+    "skill"
+  ],
   "exports": {
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
