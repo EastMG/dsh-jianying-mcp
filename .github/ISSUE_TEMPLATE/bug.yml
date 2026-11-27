@@ -1,0 +1,57 @@
+name: Bug 报告
+description: 报告一个可复现的问题
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题现象
+      description: 做了什么，期望什么，实际什么。
+      placeholder: |
+        1. 运行 node scripts/smoke.mjs
+        2. 期望 …
+        3. 实际 …
+    validations:
+      required: true
+
+  - type: textarea
+    id: smoke
+    attributes:
+      label: smoke 输出
+      description: 运行 `node scripts/smoke.mjs`，粘贴完整输出。
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: 剪映版本
+      placeholder: 11.9.1.14906
+    validations:
+      required: true
+
+  - type: input
+    id: connector
+    attributes:
+      label: 连接器版本
+      description: smoke 输出第一行。
+      placeholder: 0.8.85
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: 系统
+      placeholder: Windows 11 x64 / macOS 15 arm64
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 日志、截图、相关 issue。
+    validations:
+      required: false
