@@ -1,0 +1,35 @@
+# dsh-jianying-mcp
+#
+# 把剪映专业版的官方 MCP 连接器（npm: @capcut/jianying-mcp，由剪映发布）接进 DSH，
+# 并把本包根部的 SKILL.md 注册为一个 skill。
+#
+# 剪映侧前提：剪映专业版 11.9.1 以上并保持运行。连接器通过系统临时目录里的
+# infinite-canvas-native-bridge.json 发现本地桥的端口与令牌。
+#
+# 路径不写死：一律用 !!js 从本 patch 所在位置解析，换机器、换目录都不用改。
+# 注意：!!js 只用在标量位置，不要放进流式集合（[ ... ]），否则严格 YAML 校验会失败。
+
+- insert:
+    - id: jianying-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: jianying
+        transport: stdio
+        command: !!js process.env.JIANYING_MCP_NODE || 'node'
+        cwd: !!js process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@capcut/jianying-mcp/package.json'))
+        args:
+          - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@capcut/jianying-mcp/package.json')), 'runtime', 'server.mjs')
+          - '--standalone'
+        failOnStartupError: false
+        toolCallTimeoutMs: 300000
+        reconnect:
+          enabled: true
+
+# skill 通过 DSH 自带的文件系统 provider 发现：把本包所在的 node_modules 目录当作 skill 根，
+# 于是本包根部的 SKILL.md 成为一个可用 skill。
+- insert:
+    - id: jianying-mcp-skill
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: jianying-mcp
+        bundledSkillDir: !!js process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-jianying-mcp/package.json')))

@@ -1,0 +1,33 @@
+{
+  "name": "dsh-jianying-mcp",
+  "version": "0.1.0",
+  "description": "JianYing Pro (剪映专业版) MCP bridge and agent skill for DeepSeek Harness",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "SKILL.md",
+    "references",
+    "docs",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@capcut/jianying-mcp": "0.8.85"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

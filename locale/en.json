@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "JianYing MCP bridge",
+    "description": "Connect JianYing Pro to DeepSeek Harness through its official MCP connector: list and open projects, preview, export, and hand editing tasks to JianYing's built-in agent.",
+    "detail": "docs/DETAIL.md"
+  }
+}

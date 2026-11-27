@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "剪映 MCP 桥",
+    "description": "通过剪映官方 MCP 连接器接入剪映专业版：列出与打开工程、预览、导出，并把剪辑任务交给剪映内置的 Agent。",
+    "detail": "docs/DETAIL.md"
+  }
+}
