@@ -1,6 +1,6 @@
 {
   "name": "dsh-jianying-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JianYing Pro (剪映专业版) MCP bridge and agent skill for DeepSeek Harness",
   "license": "MIT",
   "type": "module",
