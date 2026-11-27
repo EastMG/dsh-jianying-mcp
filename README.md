@@ -30,8 +30,9 @@ DSH agent
 
 任选一种：
 
-1. **界面**：**Plugins → Add plugin**，选择本目录。
-2. **工具**：`plugin_manager` → `install_bundle`，`target` 传本目录的绝对路径。
+1. **npm（推荐，跟随版本更新）**：`plugin_manager` → `install_bundle`，`target` 传 `dsh-jianying-mcp@0.1.1`。
+2. **GitHub**：`install_bundle`，`target` 传 `github:EastMG/dsh-jianying-mcp`。
+3. **本地目录（开发用）**：**Plugins → Add plugin** 选择本目录，或 `install_bundle` 传目录绝对路径；软链安装，改动即时生效。
 
 安装后本包做两件事：插入一个 `@deepseek-ai/dsh-mcp-client` 行（`serverName: jianying`），并把包根部的 `SKILL.md` 注册成一个 skill。配置纯声明，没有自写运行时代码。
 
