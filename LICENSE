@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This package does not redistribute the JianYing Pro client, its DLLs, or the
-official connector @capcut/jianying-mcp (published by JianYing/CapCut under its
-own license). It declares the connector as a dependency only. Use of the
-connector and the JianYing client remains subject to their own terms.

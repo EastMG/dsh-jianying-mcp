@@ -1,5 +1,7 @@
 # dsh-jianying-mcp
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 把**剪映专业版**接进 [DeepSeek Harness](https://github.com/deepseek-ai)：一个 MCP 连接（27 个工具）+ 一份教 agent 怎么用它们的 skill。
 
 它不生成"剪辑建议"，也不伪造预览——调用会真的打开用户电脑上的剪映、真的改工程、真的导出。
@@ -115,4 +117,6 @@ node scripts/smoke.mjs --hub    # hub
 
 ## 许可
 
-本包（配置、skill 文本、文档、图标）为 MIT，见 `LICENSE`。连接器与剪映客户端各归其权利人。
+本仓库以 **MIT** 发布，覆盖包内的配置、skill 文本、文档与图标——见 [`LICENSE`](LICENSE)。
+
+第三方组件不随本仓库分发：`@capcut/jianying-mcp` 由剪映发布，按其自身许可使用；剪映专业版客户端按其最终用户许可协议使用。详见 [`NOTICE`](NOTICE)。
