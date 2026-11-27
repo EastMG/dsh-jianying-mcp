@@ -54,13 +54,21 @@ let bridge = null;
 try {
   const raw = JSON.parse(readFileSync(discovery, 'utf8'));
   bridge = { port: raw.port, pid: raw.pid, version: raw.version };
+  // 发现文件会残留：剪映正常退出或崩溃后文件还在，pid 已经死了。
+  if (Number.isInteger(raw.pid)) {
+    try {
+      process.kill(raw.pid, 0);
+    } catch (error) {
+      if (error.code === 'ESRCH') bridge.stale = true;
+    }
+  }
 } catch {
   bridge = null;
 }
 
 console.log(`connector : ${connectorVersion}`);
 console.log(`node      : ${process.versions.node}`);
-console.log(`bridge    : ${bridge ? `port ${bridge.port}, pid ${bridge.pid}, discovery v${bridge.version}` : '发现文件缺失（剪映没运行，或版本不支持）'}`);
+console.log(`bridge    : ${bridge ? `port ${bridge.port}, pid ${bridge.pid}, discovery v${bridge.version}${bridge.stale ? ' （pid 已退出，发现文件是残留）' : ''}` : '发现文件缺失（剪映没运行，或版本不支持）'}`);
 
 // ── 握手 ────────────────────────────────────────────────────────────────
 const child = spawn(process.execPath, [serverEntry, '--standalone'], {
@@ -129,8 +137,10 @@ const checks = [
 
 let failed = 0;
 let nextId = 10;
+const results = new Map();
 for (const [name, args] of checks) {
   const reply = await rpc(nextId++, 'tools/call', { name, arguments: args });
+  results.set(name, reply.result?.structuredContent);
   if (reply.timeout) {
     console.log(`  ✗ ${name}: timeout`);
     failed += 1;
@@ -156,6 +166,16 @@ for (const [name, args] of checks) {
 if (failed) {
   console.error(`SMOKE FAIL (1): ${failed} read-only call(s) failed — 多半是剪映版本与连接器不匹配，见 references/troubleshooting.md`);
   shutdown(1);
+}
+
+// 环境判据：接口不报错 ≠ 客户端可用。草稿列表是从磁盘读的，剪映没运行也能返回。
+if (bridge?.stale) {
+  console.error('SMOKE FAIL (2): 发现文件里的 pid 已退出 —— 剪映没在运行，本地桥是残留');
+  shutdown(2);
+}
+if (results.get('get_jianying_state')?.ready === false) {
+  console.error('SMOKE FAIL (2): 剪映在运行但没有就绪的工程（ready=false）——先打开一个工程再试');
+  shutdown(2);
 } else {
   console.log(`SMOKE PASS: connector ${connectorVersion} · 本地桥可用${bridge ? `（discovery v${bridge.version}）` : ''}`);
   console.log('注意：通过只代表只读链路可用。写操作（提交任务/导出）需另行验证。');

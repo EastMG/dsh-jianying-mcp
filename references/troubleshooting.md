@@ -33,6 +33,8 @@
 
 **先跑只读冒烟**：`node scripts/smoke.mjs`（Hub 用 `--hub`）。它一次说清是握手失败还是某个业务调用失败，比逐个试工具快。
 
+注意两个假阳性来源：① 冒烟会**唤起剪映**（`get_jianying_state` 的官方行为），不是纯被动探测；② `list_projects` 读的是磁盘上的草稿，剪映没运行时也能通过。真正的可用判据是 `get_jianying_state.ready=true`，脚本已把它计入退出码。
+
 **再看共享运行时**：`%LOCALAPPDATA%\JianyingHubMCP\shared-backend.json` 里的 `version`，以及 `runtime-builds/` 下有几个 build（macOS 为 `~/Library/Application Support/JianyingHubMCP`）。**这条最常见却被忽略**：npm 版本没变、行为却变了，多半是运行时被机器上更新的连接器接管过。
 
 - 剪映侧要求：专业版 **11.9.1 以上**。连接器认的官方渠道包是 `jianyingpro_doubao2hub`，当前推荐 11.9.7.x。
