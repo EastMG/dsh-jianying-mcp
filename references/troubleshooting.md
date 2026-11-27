@@ -31,6 +31,10 @@
 
 ## 版本与渠道
 
+**先跑只读冒烟**：`node scripts/smoke.mjs`（Hub 用 `--hub`）。它一次说清是握手失败还是某个业务调用失败，比逐个试工具快。
+
+**再看共享运行时**：`%LOCALAPPDATA%\JianyingHubMCP\shared-backend.json` 里的 `version`，以及 `runtime-builds/` 下有几个 build（macOS 为 `~/Library/Application Support/JianyingHubMCP`）。**这条最常见却被忽略**：npm 版本没变、行为却变了，多半是运行时被机器上更新的连接器接管过。
+
 - 剪映侧要求：专业版 **11.9.1 以上**。连接器认的官方渠道包是 `jianyingpro_doubao2hub`，当前推荐 11.9.7.x。
 - 错误码含义：
   - `client_upgrade_required`：剪映太旧，升客户端

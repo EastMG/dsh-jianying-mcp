@@ -58,11 +58,46 @@ SKILL.md                给 agent 的规则（触发条件、铁律、边界）
 references/
   tool-map.md           27 个工具逐个怎么选
   host-mapping.md       豆包宿主概念 → 通用宿主等价物
-  troubleshooting.md    连不上/401/版本不匹配/任务卡住
+  troubleshooting.md    连不上/401/版本不匹配/积分门槛/任务卡住
+scripts/smoke.mjs       只读冒烟：握手 + 列工程 + 查状态
 docs/DETAIL.md          插件详情页正文
 locale/{en,zh}.json     插件界面文案
 icon.svg                图标
 ```
+
+## 剪映会随时更新，这是设计前提
+
+剪映客户端的自动更新不归我们掌握——本仓库开发当天它就自己从 11.9.0 跳到 11.9.1。所以这里不假设"某个组合会一直可用"，而是假设**每次使用都可能已经失效**。
+
+### 断裂点与表现
+
+| 断裂点 | 谁引起 | 表现 | 我们这边能做的 |
+|---|---|---|---|
+| native bridge 协议版本 | 剪映 | `client_upgrade_required` | 升级客户端（需用户同意） |
+| 发现文件 / 端口 / 令牌 | 剪映重启或换版 | 连接瞬断 | 无需处理，连接器会重新发现 |
+| Agent / 卡片协议 | 剪映 | `card_refresh_required`、问卷与确认走不通 | 刷新会话、重开对话 |
+| 共享运行时被接管 | 任何更新的连接器 | **不报错**，行为悄悄变 | 先查状态文件，别只看 npm 版本 |
+
+### 更新之后的第一件事：冒烟
+
+```bash
+node scripts/smoke.mjs          # editor
+node scripts/smoke.mjs --hub    # hub
+```
+
+只读，不碰任何工程：握手 + 列工程 + 查状态。通过只代表只读链路可用，写操作（提交任务、导出）仍需另行验证。
+
+### 排查顺序（不要跳步）
+
+1. **bridge 发现文件在不在**：系统临时目录下的 `infinite-canvas-native-bridge.json`。不在 → 剪映没运行，或版本不支持。
+2. **共享运行时版本**：`%LOCALAPPDATA%\JianyingHubMCP\shared-backend.json`（macOS 为 `~/Library/Application Support/JianyingHubMCP`）里的 `version`，以及 `runtime-builds/` 下有几个 build。**这里变了而 npm 版本没变，说明被别的宿主接管过了。**
+3. **最后才是 npm 版本**。
+
+### 不要做的三件事
+
+- 不要为了"修好"放开 `^` 自动升级：连接器与客户端是成对验证的，自动升级等于把兼容性交给运气。
+- 不要把"上次成功"当证据：客户端换版之后，上次的结论就作废了。
+- 不要因为桥断了就去碰草稿文件：剪映 6+ 的草稿是加密的，那条路对真实工程无效。
 
 ## 安全与边界
 
