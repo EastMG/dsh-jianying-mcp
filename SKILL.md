@@ -57,6 +57,8 @@ node scripts/smoke.mjs --hub    # hub 工程
 - 交完不是结束：按回执里的 heartbeat 节奏用 `get_task` 跟，别一秒一次。
 - 回执里的 `nextAction` / `resumeAction` / `browserAction` 是行动指令，原样照做，不要自己发明替代路径。
 
+**`status: completed` 不等于"改好了"。** 终态里常同时带 `outcome: "unverified"`——意思是 Agent 说做完了，但连接器没有独立核实。这时要如实说"已执行，需在工程里确认"，可以调 `preview_video` 让用户看，但不要宣称已经改对。
+
 Hub 工程多一步：首次交接只签发一个浏览器入口，需要真的把画布打开、看到了，再用 `resume_open_and_submit_task` 带令牌续接。有浏览器工具就把 `browserAction` 的地址打开；没有就告诉用户这一步在 DSH 里做不了，改用 `open_project` 走非 Hub 路径，或让用户自己打开画布。
 
 ## 结果怎么交回

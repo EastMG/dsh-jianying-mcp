@@ -23,6 +23,8 @@
 | `switch_agent_session` | 只在用户明确指定目标工程与会话后切。**用户在剪映里手动切了草稿，不代表要跟着改绑** |
 | `set_editor_window_layout` | 豆包专用排窗（豆包左、剪映右）。DSH 里通常不需要，除非用户要求并排 |
 
+**切换工程会被拦一次。** 当前开着别的草稿时，创建或打开新工程会返回 `project_switch_required`，并给出 `resumeAction`（带 `switchFromProjectId`、`confirmed: true`）与 `blockedRequest`。流程是：向用户说明"会按剪映自己的保存流程关闭当前草稿"，拿到同意 → 调 `open_project` 按其 `resumeAction` 参数切换 → 目标 `ready` 后**用原 `requestId` 重跑 `blockedRequest`**，不要新建工程或换编号。`done` 前不要承诺"不会保存"。完成新任务后要回到原草稿时，再走一次切换。
+
 ## 3. 把活交出去
 
 | 工具 | 关键点 |
