@@ -6,6 +6,12 @@
 # 剪映侧前提：剪映专业版 11.9.1 以上并保持运行。连接器通过系统临时目录里的
 # infinite-canvas-native-bridge.json 发现本地桥的端口与令牌。
 #
+# 为什么经 scripts/launch.mjs 启动而不是直接起 runtime/server.mjs：
+# 连接器的 Windows 宿主探测会在每次启动时枚举全部 Win32_Process（WMI），
+# 在空闲退出+反复拉起的情况下会压死 WmiPrvSE.exe。launcher 会先应用
+# scripts/patch-connector.mjs 里的兼容补丁（幂等、可回退），再启动连接器。
+# 详见 HANDOVER-wmi-process-enumeration.md。
+#
 # 路径不写死：一律用 !!js 从本 patch 所在位置解析，换机器、换目录都不用改。
 # 注意：!!js 只用在标量位置，不要放进流式集合（[ ... ]），否则严格 YAML 校验会失败。
 
@@ -18,8 +24,7 @@
         command: !!js process.env.JIANYING_MCP_NODE || 'node'
         cwd: !!js process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@capcut/jianying-mcp/package.json'))
         args:
-          - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@capcut/jianying-mcp/package.json')), 'runtime', 'server.mjs')
-          - '--standalone'
+          - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-jianying-mcp/package.json')), 'scripts', 'launch.mjs')
         failOnStartupError: false
         toolCallTimeoutMs: 300000
         reconnect:

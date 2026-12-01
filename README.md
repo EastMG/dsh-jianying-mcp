@@ -139,3 +139,10 @@ node scripts/smoke.mjs --hub    # hub
 本仓库以 **MIT** 发布，覆盖包内的配置、skill 文本、文档与图标——见 [`LICENSE`](LICENSE)。
 
 第三方组件不随本仓库分发：`@capcut/jianying-mcp` 由剪映发布，按其自身许可使用；剪映专业版客户端按其最终用户许可协议使用。详见 [`NOTICE`](NOTICE)。
+## Windows：宿主探测已禁用（WMI）
+
+连接器的 Windows 分支本会在每次进程启动时枚举全部 `Win32_Process`，用来判断"我是被哪个宿主拉起的"。该 MCP server 在空闲时退出、由宿主任期性重启，枚举随之反复执行；在 400+ 进程的机器上足以把 `WmiPrvSE.exe` 压到十几个核，并让整机 WMI 查询超时。
+
+本包在启动前会应用一个兼容补丁（`scripts/patch-connector.mjs`，幂等、带备份），让 Windows 上不再发起任何 WMI 查询。探测结果对非豆包宿主本来也是 `unknown`，因此不影响功能。需要恢复原行为时设 `JIANYING_MCP_WMI_PROBE=1`。
+
+升级连接器后无需手动处理：`scripts/launch.mjs` 每次启动前会检查并重新应用。

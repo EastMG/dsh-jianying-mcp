@@ -4,3 +4,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 NOTES.md
+# 本地交接材料（不发布）
+HANDOVER-*.md
+handover-evidence/

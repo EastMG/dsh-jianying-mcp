@@ -98,3 +98,16 @@ message: 积分不足，开通 Ultra 可获得积分
 - 反复 `Invalid native bridge token`，重启剪映后依旧
 - 用户拒绝升级客户端
 - 任务要求落在剪映"暂不支持"的能力上（手动美体滑杆、音色克隆、说话成曲、MotionGraph 系列参数）
+## Windows：WmiPrvSE 吃满 CPU
+
+症状：`WmiPrvSE.exe` 持续占用十几个核，系统卡顿，`Get-CimInstance Win32_Process` 单次要数秒；关闭 DSH 后恢复。
+
+原因：连接器的 Windows 宿主探测每次启动都做全量 `Win32_Process` 枚举，而 server 空闲退出后被宿主反复拉起。
+
+处理：本包默认已在启动时打补丁跳过该探测（`scripts/patch-connector.mjs`）。检查状态：
+
+```bash
+node scripts/patch-connector.mjs --check   # 期望输出 patched:
+```
+
+若显示 `unpatched`，说明连接器刚被重装过，跑一次 `node scripts/patch-connector.mjs` 即可。已经卡死的 `cimwin32` provider 不会自己恢复，需要重启 Winmgmt 服务或整机重启；补丁生效后不会复发。要临时恢复探测行为，设 `JIANYING_MCP_WMI_PROBE=1`。

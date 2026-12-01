@@ -111,7 +111,7 @@ const rpc = (id, method, params, timeoutMs = 60000) => new Promise(resolve => {
 
 const shutdown = code => {
   try { child.kill(); } catch { /* ignore */ }
-  setTimeout(() => process.exit(code), 300);
+  process.exit(code);
 };
 
 const init = await rpc(1, 'initialize', {
