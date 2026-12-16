@@ -98,16 +98,24 @@ message: 积分不足，开通 Ultra 可获得积分
 - 反复 `Invalid native bridge token`，重启剪映后依旧
 - 用户拒绝升级客户端
 - 任务要求落在剪映"暂不支持"的能力上（手动美体滑杆、音色克隆、说话成曲、MotionGraph 系列参数）
+
 ## Windows：WmiPrvSE 吃满 CPU
 
-症状：`WmiPrvSE.exe` 持续占用十几个核，系统卡顿，`Get-CimInstance Win32_Process` 单次要数秒；关闭 DSH 后恢复。
+症状：`WmiPrvSE.exe` 持续占用好几个核，系统卡顿，`Get-CimInstance Win32_Process` 单次要数秒；关闭 DSH 后恢复。
 
-原因：连接器的 Windows 宿主探测每次启动都做全量 `Win32_Process` 枚举，而 server 空闲退出后被宿主反复拉起。
+原因有两条，都在连接器的 Windows 分支：
 
-处理：本包默认已在启动时打补丁跳过该探测（`scripts/patch-connector.mjs`）。检查状态：
+1. 每次进程启动都全量枚举 `Win32_Process` 判断宿主；server 空闲退出后被宿主反复拉起。
+2. 共享后端存活探测每秒调一次 `tasklist.exe /FI "PID eq <pid>"`；`/FI` 由 WMI 落地成 `Win32_Process WHERE ProcessId=...`。
+
+处理：本包启动时自动短路这两类探测（`scripts/patch-connector.mjs`，共三步）。检查状态：
 
 ```bash
-node scripts/patch-connector.mjs --check   # 期望输出 patched:
+node scripts/patch-connector.mjs --check   # 每步应为 applied 或 absent
 ```
 
-若显示 `unpatched`，说明连接器刚被重装过，跑一次 `node scripts/patch-connector.mjs` 即可。已经卡死的 `cimwin32` provider 不会自己恢复，需要重启 Winmgmt 服务或整机重启；补丁生效后不会复发。要临时恢复探测行为，设 `JIANYING_MCP_WMI_PROBE=1`。
+若显示 `unpatched` / `partial`，说明连接器刚被重装或换版，跑一次 `node scripts/patch-connector.mjs` 即可；`absent` 表示上游已改掉那段锚点，不需要处理。
+
+已经卡死的 `cimwin32` provider 不会自己恢复，需要重启 Winmgmt 服务或整机重启；补丁生效后不会复发。要临时恢复探测行为，设 `JIANYING_MCP_WMI_PROBE=1`（宿主探测）或 `JIANYING_MCP_TASKLIST_PROBE=1`（存活探测）。
+
+锚点不唯一时 launcher 默认仍会启动连接器并告警；要严格失败设 `JIANYING_MCP_PATCH_STRICT=1`。要不要升连接器、新版锚点还在不在，先跑 `node scripts/check-upstream.mjs --inspect`。

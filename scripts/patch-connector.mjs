@@ -133,21 +133,50 @@ function countOccurrences(text, needle) {
 }
 
 export function classify(text) {
-  const applied = STEPS.filter((step) => step.satisfied(text)).length;
-  if (applied === STEPS.length) return 'patched';
-  if (applied === 0) return 'unpatched';
-  return 'partial';
+  return inspect(text).state;
 }
 
-export function ensurePatched({ quiet = false } = {}) {
-  const file = resolveServerPath();
+/**
+ * Per-step state:
+ *   applied    - our patch marker is present
+ *   not-needed - the code path is gone (e.g. upstream dropped the tasklist probe)
+ *   pending    - anchor present exactly once, patch not applied yet
+ *   absent     - anchor missing: upstream rewrote that code; treat as nothing to do, not as a failure
+ *   ambiguous  - anchor appears more than once: do not touch the file
+ */
+export function stepState(step, text) {
+  if (step.satisfied(text)) return step.marker && text.includes(step.marker) ? 'applied' : 'not-needed';
+  const hits = countOccurrences(text, step.from);
+  if (hits === 1) return 'pending';
+  if (hits === 0) return 'absent';
+  return 'ambiguous';
+}
+
+export function inspect(text) {
+  const steps = STEPS.map((step) => ({ id: step.id, state: stepState(step, text) }));
+  let state;
+  if (steps.some((s) => s.state === 'ambiguous')) state = 'ambiguous';
+  else if (steps.every((s) => s.state === 'absent' || s.state === 'not-needed')) state = 'not-needed';
+  else if (steps.every((s) => s.state === 'applied' || s.state === 'absent' || s.state === 'not-needed')) state = 'patched';
+  else if (steps.some((s) => s.state === 'applied')) state = 'partial';
+  else state = 'unpatched';
+  return { state, steps };
+}
+
+export function ensurePatched({ quiet = false, file = resolveServerPath() } = {}) {
   let text = readFileSync(file, 'utf8');
   const applied = [];
+  const skipped = [];
   for (const step of STEPS) {
-    if (step.satisfied(text)) continue;
-    const hits = countOccurrences(text, step.from);
-    if (hits !== 1) {
-      throw new Error(`patch ${step.id}: anchor matched ${hits} times in ${file}; not touching it`);
+    const state = stepState(step, text);
+    if (state === 'applied' || state === 'not-needed') continue;
+    if (state === 'absent') {
+      // Upstream rewrote or removed this code path. Nothing to patch; keep going.
+      skipped.push(step.id);
+      continue;
+    }
+    if (state === 'ambiguous') {
+      throw new Error(`patch ${step.id}: anchor matched ${countOccurrences(text, step.from)} times in ${file}; not touching it`);
     }
     const backup = `${file}.bak-dsh-${step.id}`;
     if (!existsSync(backup)) {
@@ -158,12 +187,16 @@ export function ensurePatched({ quiet = false } = {}) {
     applied.push(step.id);
   }
   if (applied.length === 0) {
-    if (!quiet) console.log(`already patched: ${file}`);
-    return { file, state: classify(text), changed: false, applied: [] };
+    if (!quiet) {
+      console.log(skipped.length
+        ? `nothing to patch (anchor absent for ${skipped.join(', ')}): ${file}`
+        : `already patched: ${file}`);
+    }
+    return { file, state: classify(text), changed: false, applied: [], skipped };
   }
   writeFileSync(file, text, 'utf8');
   if (!quiet) console.log(`patched ${applied.join(', ')}: ${file}`);
-  return { file, state: classify(text), changed: true, applied };
+  return { file, state: classify(text), changed: true, applied, skipped };
 }
 
 const isMain = process.argv[1] && process.argv[1].replaceAll('\\', '/').endsWith('/scripts/patch-connector.mjs');
@@ -175,9 +208,10 @@ if (isMain) {
     }
     if (process.argv.includes('--check')) {
       const file = resolveServerPath();
-      const state = classify(readFileSync(file, 'utf8'));
-      console.log(`${state}: ${file}`);
-      process.exit(state === 'patched' ? 0 : 1);
+      const result = inspect(readFileSync(file, 'utf8'));
+      console.log(`${result.state}: ${file}`);
+      for (const step of result.steps) console.log(`  ${step.id}: ${step.state}`);
+      process.exit(result.state === 'patched' || result.state === 'not-needed' ? 0 : 1);
     }
     ensurePatched();
     process.exit(0);

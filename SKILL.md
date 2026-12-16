@@ -92,3 +92,4 @@ Hub 工程多一步：首次交接只签发一个浏览器入口，需要真的�
 - 工具逐个怎么选、参数怎么填 → `references/tool-map.md`
 - 豆包宿主专属概念（卡片、浏览器画布、反问询）在 DSH 里怎么等价 → `references/host-mapping.md`
 - 连不上、401、版本不匹配、任务卡住 → `references/troubleshooting.md`
+- 剪映官方另有创作向 Skill `jianying-create`（口播粗剪、字幕、包装），按[官方接入指南](https://jianying.com/jianying-pc-mcp.md)安装，与本 Skill 的操作纪律互补

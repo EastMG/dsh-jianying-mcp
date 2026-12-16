@@ -16,7 +16,7 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const require = createRequire(import.meta.url);
@@ -47,6 +47,8 @@ try {
 const connectorRoot = dirname(pkgPath);
 const connectorVersion = JSON.parse(readFileSync(pkgPath, 'utf8')).version;
 const serverEntry = join(connectorRoot, 'runtime', 'server.mjs');
+const ownPkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const skillFile = new URL('../SKILL.md', import.meta.url);
 
 // 发现文件只是"剪映这边有没有开桥"的信号，不读取令牌。
 const discovery = join(tmpdir(), 'infinite-canvas-native-bridge.json');
@@ -66,6 +68,8 @@ try {
   bridge = null;
 }
 
+console.log(`plugin    : dsh-jianying-mcp@${ownPkg.version}`);
+console.log(`skill     : ${existsSync(skillFile) ? 'SKILL.md present' : 'SKILL.md MISSING'}`);
 console.log(`connector : ${connectorVersion}`);
 console.log(`node      : ${process.versions.node}`);
 console.log(`bridge    : ${bridge ? `port ${bridge.port}, pid ${bridge.pid}, discovery v${bridge.version}${bridge.stale ? ' （pid 已退出，发现文件是残留）' : ''}` : '发现文件缺失（剪映没运行，或版本不支持）'}`);

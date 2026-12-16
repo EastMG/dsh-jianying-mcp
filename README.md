@@ -6,6 +6,22 @@
 
 它不生成"剪辑建议"，也不伪造预览——调用会真的打开用户电脑上的剪映、真的改工程、真的导出。
 
+## 官方材料
+
+剪映官方发布了一份面向任意 Agent 客户端的[接入指南](https://jianying.com/jianying-pc-mcp.md)（手工步骤）：先查是否已有 `jianying` 服务，再校验 Node/npm，用 `npx @capcut/jianying-mcp@latest` 注册 STDIO 服务，安装官方创作 Skill `jianying-create`，最后重新加载并验证"列出草稿"。
+
+本包是这套接入在 DSH 里的安装形态，三者关系：
+
+| 材料 | 管什么 | 和本包的关系 |
+|---|---|---|
+| 官方接入指南 | 任意客户端怎么手工接上连接器 | 本包把它收成一个 `dsh.bundle`，省掉手写配置 |
+| 官方 Skill `jianying-create` | 创作向：口播粗剪、字幕、包装的领域知识（带 assets） | 互补。本包的 `SKILL.md` 管 DSH 里的操作纪律：会话门禁、kind 判定、回执怎么读 |
+| 官方连接器 `@capcut/jianying-mcp` | 真正的 MCP 实现 | 本包只声明依赖，不重写它 |
+
+差异最大的一处是版本：官方指南用 `@latest`，本包在 `package.json` 里**锁定版本**并携带 Windows 兼容补丁（见下文）。
+
+**MCP 服务只能保留一个**：如果已按官方指南手动注册过名为 `jianying` 的服务（哪怕已禁用），先移除它，再装本包。
+
 ```
 DSH agent
   └─ skill（声明何时用、怎么用、别怎么用）
@@ -43,11 +59,11 @@ DSH agent
 
 任选一种：
 
-1. **npm（推荐，跟随版本更新）**：`plugin_manager` → `install_bundle`，`target` 传 `dsh-jianying-mcp@0.1.1`。
+1. **npm（推荐）**：`plugin_manager` → `install_bundle`，`target` 传 `dsh-jianying-mcp@latest`。
 2. **GitHub**：`install_bundle`，`target` 传 `github:EastMG/dsh-jianying-mcp`。
 3. **本地目录（开发用）**：**Plugins → Add plugin** 选择本目录，或 `install_bundle` 传目录绝对路径；软链安装，改动即时生效。
 
-安装后本包做两件事：插入一个 `@deepseek-ai/dsh-mcp-client` 行（`serverName: jianying`），并把包根部的 `SKILL.md` 注册成一个 skill。配置纯声明，没有自写运行时代码。
+安装后本包做两件事：插入一个 `@deepseek-ai/dsh-mcp-client` 行（`serverName: jianying`），并把包根部的 `SKILL.md` 注册成一个 skill。连接器经 `scripts/launch.mjs` 启动——它先在 Windows 上幂等打兼容补丁，再拉起连接器本身。
 
 验证：在**新会话**里调用 `mcp__jianying__list_projects`，能返回工程列表即通。
 
@@ -58,12 +74,12 @@ DSH agent
 ```json
 {
   "command": "node",
-  "args": ["<包目录>/node_modules/@capcut/jianying-mcp/runtime/server.mjs", "--standalone"],
+  "args": ["<包目录>/scripts/launch.mjs"],
   "env": {}
 }
 ```
 
-宿主需提供 Node ≥ 18.17。连接器自己的 `instructions` 假设宿主是豆包，遇到卡片、`browserAction`、反问询这类概念时要按 `references/host-mapping.md` 自行改造。
+宿主需提供 Node ≥ 18.17。连接器自己的 `instructions` 假设宿主是豆包，遇到卡片、`browserAction`、反问询这类概念时要按 `references/host-mapping.md` 自行改造。也可以直接照官方接入指南用 `npx ...@latest`，但那不会带上本包的 Windows 补丁。
 
 ## 目录
 
@@ -76,6 +92,9 @@ references/
   host-mapping.md       豆包宿主概念 → 通用宿主等价物
   troubleshooting.md    连不上/401/版本不匹配/积分门槛/任务卡住
 scripts/smoke.mjs       只读冒烟：握手 + 列工程 + 查状态
+scripts/launch.mjs      启动前打补丁，再拉起连接器
+scripts/patch-connector.mjs  三步幂等补丁（WMI 宿主探测、tasklist 存活探测 ×2）
+scripts/check-upstream.mjs   对照 npm latest，静态检查最新版是否仍需补丁
 docs/DETAIL.md          插件详情页正文
 locale/{en,zh}.json     插件界面文案
 icon.svg                图标
@@ -110,6 +129,15 @@ node scripts/smoke.mjs --hub    # hub
 - 冒烟会启动剪映（`get_jianying_state` 的既有行为）。
 - `list_projects` 读取磁盘上的草稿，客户端未运行时仍会成功；可用判据是 `get_jianying_state.ready` 为真，否则退出码 `2`。
 
+### 跟进上游
+
+```bash
+node scripts/check-upstream.mjs              # 锁定的连接器版本 vs npm latest
+node scripts/check-upstream.mjs --inspect    # 另下载 latest 的 tarball，静态看 Windows 补丁是否还需要
+```
+
+`--inspect` 只下载到临时目录做静态检查，不安装、不改 `node_modules`。2026-12-16 一次检查：latest 0.8.116 的 `server.mjs` 与 `shared-backend.mjs` 里仍带 `Win32_Process` 全量枚举，且拆分成了两个文件——真要升级，`patch-connector.mjs` 需要分别覆盖。
+
 ### 排查顺序（不要跳步）
 
 1. **bridge 发现文件在不在**：系统临时目录下的 `infinite-canvas-native-bridge.json`。不在 → 剪映没运行，或版本不支持。
@@ -139,10 +167,22 @@ node scripts/smoke.mjs --hub    # hub
 本仓库以 **MIT** 发布，覆盖包内的配置、skill 文本、文档与图标——见 [`LICENSE`](LICENSE)。
 
 第三方组件不随本仓库分发：`@capcut/jianying-mcp` 由剪映发布，按其自身许可使用；剪映专业版客户端按其最终用户许可协议使用。详见 [`NOTICE`](NOTICE)。
-## Windows：宿主探测已禁用（WMI）
 
-连接器的 Windows 分支本会在每次进程启动时枚举全部 `Win32_Process`，用来判断"我是被哪个宿主拉起的"。该 MCP server 在空闲时退出、由宿主任期性重启，枚举随之反复执行；在 400+ 进程的机器上足以把 `WmiPrvSE.exe` 压到十几个核，并让整机 WMI 查询超时。
+## Windows 兼容补丁（WMI）
 
-本包在启动前会应用一个兼容补丁（`scripts/patch-connector.mjs`，幂等、带备份），让 Windows 上不再发起任何 WMI 查询。探测结果对非豆包宿主本来也是 `unknown`，因此不影响功能。需要恢复原行为时设 `JIANYING_MCP_WMI_PROBE=1`。
+连接器有两条在 Windows 上走 WMI 的探测，空闲退出后又被宿主反复拉起时会压死 `WmiPrvSE.exe`：
 
-升级连接器后无需手动处理：`scripts/launch.mjs` 每次启动前会检查并重新应用。
+1. **宿主探测**：每次进程启动时全量枚举 `Win32_Process`，判断"我是被哪个宿主拉起的"。
+2. **存活探测**：共享后端是否还活着，原本每秒一次 `tasklist.exe /FI "PID eq <pid>"`（`/FI` 由 WMI 落地成 `Win32_Process WHERE ProcessId=...`）。
+
+`scripts/patch-connector.mjs` 把这两类探测短路（共三步，幂等，备份为 `.bak-dsh-*`）；`scripts/launch.mjs` 每次启动前自动调用它。宿主探测的结果对非豆包宿主本来就是 `unknown`，短路不损失功能；存活探测之前已有 `process.kill(pid, 0)`，Windows 也没有僵尸态。
+
+需要恢复原行为时设 `JIANYING_MCP_WMI_PROBE=1` 和/或 `JIANYING_MCP_TASKLIST_PROBE=1`。
+
+对上游改动的容忍：
+
+- 锚点**找不到** → 视为上游已改写该段，跳过该步，连接器照常启动（`--check` 显示 `absent`）。
+- 锚点**不止一处** → 不碰文件并报错；launcher 默认仍会拉起未打补丁的连接器，并向 stderr 打警告。设 `JIANYING_MCP_PATCH_STRICT=1` 可改为直接退出。
+- 看当前状态：`node scripts/patch-connector.mjs --check`。
+
+本包仍固定在连接器 0.8.85。0.8.98 试过升级：它的共享后端首次启动要联网同步 runtime build，本机两次都在 55 秒超时（`-32000 共享后端更新尚未完成`），因此回退。升级前先跑 `node scripts/check-upstream.mjs --inspect`。
